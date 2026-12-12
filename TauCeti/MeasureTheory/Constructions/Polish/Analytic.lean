@@ -66,6 +66,12 @@ Borel, hence analytic.
 * `MeasureTheory.analyticSet_setOf_orbitRel`: the orbit relation of a continuous action of a Polish
   group on a Polish space is analytic.
 * `MeasureTheory.AnalyticSet.mk_le_continuum`: an analytic set has at most `𝔠` points.
+* `MeasureTheory.exists_continuous_surjective_of_analyticSet`: a nonempty space carrying a
+  reflexive relation with analytic graph is a continuous image of Baire space.
+* `MeasurableSet.analyticSet_of_continuous_surjective` and
+  `MeasurableSet.analyticSet_of_continuous_surjective_prod`: in a continuous measurable image of a
+  Polish space every measurable set is analytic, and in a continuous image of Baire space so is
+  every set in the product σ-algebra of its square.
 
 ## References
 
@@ -242,5 +248,39 @@ theorem AnalyticSet.mk_le_continuum {s : Set α} (hs : AnalyticSet s) : #s ≤ �
   · obtain ⟨g, -, hg⟩ := PolishSpace.exists_nat_nat_continuous_surjective γ
     rw [← hg.range_comp f]
     simpa [mk_arrow, aleph0_power_aleph0] using mk_range_le_lift (f := f ∘ g)
+
+/-! ### Continuous images of Baire space -/
+
+/-- A nonempty space carrying a reflexive relation with analytic graph, such as an analytic
+equivalence relation, is a continuous image of Baire space: parametrize the graph and project to
+the first coordinate, since every `(x, x)` lies in it. -/
+theorem exists_continuous_surjective_of_analyticSet [Nonempty α] {R : α → α → Prop}
+    (hR : ∀ x, R x x) (h : AnalyticSet {p : α × α | R p.1 p.2}) :
+    ∃ f : (ℕ → ℕ) → α, Continuous f ∧ Function.Surjective f := by
+  obtain ⟨β, _, _, g, hg, hrange⟩ := analyticSet_iff_exists_polishSpace_range.1 h
+  have hfst : Function.Surjective (Prod.fst ∘ g) := fun x => by
+    obtain ⟨y, hy⟩ : ((x, x) : α × α) ∈ range g := hrange ▸ hR x
+    exact ⟨y, by simp [hy]⟩
+  have : Nonempty β := ⟨(hfst (Classical.arbitrary α)).choose⟩
+  obtain ⟨h, hh, hhs⟩ := PolishSpace.exists_nat_nat_continuous_surjective β
+  exact ⟨(Prod.fst ∘ g) ∘ h, (continuous_fst.comp hg).comp hh, hfst.comp hhs⟩
+
+/-- In a continuous, measurable image of a Polish space, every measurable set is analytic: it is
+the image of its preimage, a Borel set of the Polish space. -/
+theorem _root_.MeasurableSet.analyticSet_of_continuous_surjective {P : Type*}
+    [TopologicalSpace P] [PolishSpace P] [MeasurableSpace P] [BorelSpace P] [MeasurableSpace β]
+    {s : Set β} (hs : MeasurableSet s) {f : P → β} (hf : Continuous f) (hfm : Measurable f)
+    (hfs : Function.Surjective f) : AnalyticSet s := by
+  have h := (hfm hs).analyticSet.image_of_continuous hf
+  rwa [image_preimage_eq s hfs] at h
+
+/-- If `f` maps Baire space continuously onto `α`, every set in the product σ-algebra of `α × α` is
+analytic, through `Prod.map f f`. The product σ-algebra can be smaller than the Borel σ-algebra of
+the product topology. -/
+theorem _root_.MeasurableSet.analyticSet_of_continuous_surjective_prod [MeasurableSpace α]
+    [BorelSpace α] {s : Set (α × α)} (hs : MeasurableSet s) {f : (ℕ → ℕ) → α} (hf : Continuous f)
+    (hfs : Function.Surjective f) : AnalyticSet s :=
+  hs.analyticSet_of_continuous_surjective (hf.prodMap hf) (hf.measurable.prodMap hf.measurable)
+    (hfs.prodMap hfs)
 
 end MeasureTheory
